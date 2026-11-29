@@ -140,29 +140,13 @@ const Navbar = ({
 
           {/* Opciones visibles únicamente con sesión activa */}
           {isAuthenticated && (
-            <>
-              <button
-                type="button"
-                className={`nav-button ${isOrders ? 'active' : ''}`}
-                onClick={() => handleNavigate('/mis-pedidos')}
-              >
-                Mis Pedidos
-              </button>
-              <button
-                type="button"
-                className={`nav-button ${isProfile ? 'active' : ''}`}
-                onClick={() => handleNavigate('/perfil')}
-              >
-                Mi Perfil
-              </button>
-              <button
-                type="button"
-                className={`nav-button ${isAdmin ? 'active' : ''}`}
-                onClick={() => handleNavigate('/admin/crear-producto')}
-              >
-                + Crear Producto
-              </button>
-            </>
+            <button
+              type="button"
+              className={`nav-button ${isAdmin ? 'active' : ''}`}
+              onClick={() => handleNavigate('/admin/crear-producto')}
+            >
+              + Crear Producto
+            </button>
           )}
         </nav>
 
@@ -193,7 +177,6 @@ const Navbar = ({
                 onClick={() => handleNavigate('/perfil')}
                 title="Ver mi perfil"
               >
-                <span className="nav-user-dot" aria-hidden="true" />
                 Hola, <strong>{firstName}</strong>
               </button>
               <button

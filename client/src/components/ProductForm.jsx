@@ -211,10 +211,6 @@ const ProductForm = ({ onProductCreated }) => {
             <h1 id="admin-create-heading" className="admin-main-title">
               Alta de Nuevo Mueble
             </h1>
-            <p className="admin-main-subtitle">
-              Completá los datos técnicos de la pieza para registrarla directamente en la colección de{' '}
-              <strong>MongoDB Atlas</strong> mediante <code>POST /api/productos</code>.
-            </p>
           </div>
 
           {submitError && (
@@ -511,7 +507,7 @@ const ProductForm = ({ onProductCreated }) => {
                 className="btn btn-primary btn-submit-admin"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Guardando en MongoDB...' : '+ Crear Producto en Catálogo'}
+                {isSubmitting ? 'Guardando producto...' : '+ Crear Producto en Catálogo'}
               </button>
             </div>
           </form>

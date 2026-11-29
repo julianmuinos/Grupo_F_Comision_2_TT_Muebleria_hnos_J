@@ -71,10 +71,6 @@ const ProfileView = () => {
           <div className="profile-header-text">
             <div className="profile-badges-row">
               <span className="section-badge">Mi Cuenta · Hermanos Jota</span>
-              <span className="profile-status-pill">
-                <span className="status-dot" aria-hidden="true" />
-                Cuenta Activa
-              </span>
             </div>
             <h1 id="profile-heading" className="profile-user-name">
               {user?.nombre || 'Cliente Hermanos Jota'}
