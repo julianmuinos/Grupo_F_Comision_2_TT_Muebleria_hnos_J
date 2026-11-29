@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const productosController = require('../controllers/productos.controller');
+const authMiddleware = require('../middlewares/authMiddleware');
+const requireAdmin = require('../middlewares/requireAdmin');
 const {
   validarIdMongo,
   validarCrearProducto,
@@ -37,19 +39,27 @@ router.get('/:id', productosController.obtenerProductoPorId);
 /**
  * @route   POST /api/productos
  * @desc    Dar de alta nuevos productos en la base de datos
- * @access  Público / Administrativo
+ * @access  Privado (Admin)
  * @status  201 Created
  */
-router.post('/', validarCrearProducto, productosController.crearProducto);
+router.post(
+  '/',
+  authMiddleware,
+  requireAdmin,
+  validarCrearProducto,
+  productosController.crearProducto
+);
 
 /**
  * @route   PUT /api/productos/:id
  * @desc    Modificar información de productos existentes en la base de datos
- * @access  Público / Administrativo
+ * @access  Privado (Admin)
  * @status  200 OK
  */
 router.put(
   '/:id',
+  authMiddleware,
+  requireAdmin,
   validarActualizarProducto,
   productosController.actualizarProducto
 );
@@ -57,9 +67,15 @@ router.put(
 /**
  * @route   DELETE /api/productos/:id
  * @desc    Remover un producto de la base de datos
- * @access  Público / Administrativo
+ * @access  Privado (Admin)
  * @status  200 OK
  */
-router.delete('/:id', validarIdMongo, productosController.eliminarProducto);
+router.delete(
+  '/:id',
+  authMiddleware,
+  requireAdmin,
+  validarIdMongo,
+  productosController.eliminarProducto
+);
 
 module.exports = router;
