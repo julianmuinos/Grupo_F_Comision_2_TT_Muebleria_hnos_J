@@ -7,8 +7,8 @@ import { useAuth } from '../context/AuthContext';
  * Protege rutas privadas (como /perfil y /mis-pedidos) verificando la sesión en AuthContext.
  * Si el usuario no está autenticado, redirige a /login guardando la ubicación de origen.
  */
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, isLoading, loading } = useAuth();
+const ProtectedRoute = ({ children, requireAdmin = false }) => {
+  const { isAuthenticated, isAdmin, isLoading, loading } = useAuth();
   const location = useLocation();
   const checkingSession = isLoading ?? loading;
 
@@ -24,6 +24,10 @@ const ProtectedRoute = ({ children }) => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (requireAdmin && !isAdmin) {
+    return <Navigate to="/" replace />;
   }
 
   return children ? children : <Outlet />;

@@ -285,6 +285,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const isAuthenticated = Boolean(token && user);
+  const isAdmin = Boolean(isAuthenticated && user?.rol === 'admin');
   const isLoading = isRehydrating || loading;
 
   const value = useMemo(
@@ -295,12 +296,23 @@ export const AuthProvider = ({ children }) => {
       isLoading,
       authError,
       isAuthenticated,
+      isAdmin,
       login,
       register,
       logout,
       setUser,
     }),
-    [user, token, isLoading, authError, isAuthenticated, login, register, logout]
+    [
+      user,
+      token,
+      isLoading,
+      authError,
+      isAuthenticated,
+      isAdmin,
+      login,
+      register,
+      logout,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
