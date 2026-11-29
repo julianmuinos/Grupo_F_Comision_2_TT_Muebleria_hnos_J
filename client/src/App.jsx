@@ -16,11 +16,7 @@ import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider, useCart } from './context/CartContext';
-import {
-  getProductos,
-  API_BASE,
-  PRODUCTOS_URL as API_URL,
-} from './api/productos';
+import { getProductos } from './api/productos';
 import './App.css';
 
 // Redirección de la ruta legada /producto/:id a /productos/:id
@@ -52,8 +48,7 @@ function AppContent() {
     } catch (err) {
       console.error('Error al obtener productos desde la API:', err);
       setError(
-        `No se pudo conectar con el servidor backend en ${API_BASE}. ` +
-          'Asegúrate de que la API de Express esté corriendo con "npm start" dentro de /backend.'
+        'No pudimos conectar con el catálogo en este momento. Por favor, intentá nuevamente en unos segundos.'
       );
     } finally {
       setLoading(false);
@@ -95,7 +90,7 @@ function AppContent() {
                 <div className="state-container loading-container">
                   <div className="spinner" />
                   <h2>Cargando catálogo de muebles...</h2>
-                  <p>Conectando con la API REST en {API_URL}</p>
+                  <p>Preparando nuestras piezas de diseño...</p>
                 </div>
               ) : error ? (
                 <div className="state-container error-container">
@@ -160,11 +155,11 @@ function AppContent() {
             }
           />
 
-          {/* Alta de nuevo producto (protegido para usuarios autenticados) */}
+          {/* Alta de nuevo producto (solo administradores) */}
           <Route
             path="/admin/crear-producto"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireAdmin>
                 <ProductForm
                   onProductCreated={(created) =>
                     handleProductMutated('create', created)
@@ -212,7 +207,7 @@ function AppContent() {
       <Footer />
 
       {/* Modal / Drawer del Carrito */}
-      <CartModal />
+      <CartModal onOrderCreated={fetchProducts} />
     </div>
   );
 }

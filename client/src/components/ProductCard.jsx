@@ -95,6 +95,14 @@ const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
     }
   };
 
+  const handleCardKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleSelect(e);
+    }
+  };
+
   /* ==========================================
      VISTA EN LISTA (LIST VIEW)
      ========================================== */
@@ -103,6 +111,7 @@ const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
       <article
         className="product-card-list"
         onClick={handleSelect}
+        onKeyDown={handleCardKeyDown}
         role="button"
         tabIndex={0}
         aria-label={`Ver detalles de ${nombre}`}
@@ -196,6 +205,7 @@ const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
     <article
       className="product-card"
       onClick={handleSelect}
+      onKeyDown={handleCardKeyDown}
       role="button"
       tabIndex={0}
       aria-label={`Ver detalles de ${nombre}`}
