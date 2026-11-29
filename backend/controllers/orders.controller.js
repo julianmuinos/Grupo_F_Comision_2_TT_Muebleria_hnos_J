@@ -13,12 +13,30 @@ const Producto = require('../models/Producto');
  */
 
 /**
+ * Revierte el descuento de stock si falla un ítem posterior o la persistencia del pedido.
+ */
+const revertirStock = async (decrementados) => {
+  for (const item of decrementados) {
+    await Producto.updateOne(
+      { _id: item.producto },
+      { $inc: { stock: item.cantidad }, $set: { inStock: true } }
+    ).catch((err) => {
+      console.error(
+        `Error al revertir stock del producto ${item.producto}:`,
+        err.message
+      );
+    });
+  }
+};
+
+/**
  * @desc    Crear un nuevo pedido a partir de los ítems del carrito
  * @route   POST /api/orders
  * @access  Privado (requiere authMiddleware)
  * @status  201 Created
  */
 const crearPedido = async (req, res, next) => {
+  const decrementados = [];
   try {
     // SEGURIDAD CRÍTICA: Se extrae el ID del usuario exclusivamente desde req.user inyectado por el JWT
     const userId = req.user._id || req.user.id;
@@ -35,10 +53,8 @@ const crearPedido = async (req, res, next) => {
       });
     }
 
-    // 2. Extraer y validar los IDs de productos enviados
-    const itemsProcesados = [];
-    let totalCalculado = 0;
-
+    // 2. Validar y consolidar cantidades por ID de producto (evita bypass por ítems duplicados)
+    const cantidadesPorProducto = new Map();
     for (const item of items) {
       const productoId =
         item.producto || item.productoId || item.id || item._id;
@@ -60,7 +76,18 @@ const crearPedido = async (req, res, next) => {
         });
       }
 
-      // CONSULTA CRÍTICA EN SERVIDOR: Buscar el mueble en MongoDB Atlas para tomar precio y nombre reales
+      const key = String(productoId);
+      cantidadesPorProducto.set(
+        key,
+        (cantidadesPorProducto.get(key) || 0) + cantidad
+      );
+    }
+
+    // 3. Consultar productos reales en MongoDB y calcular el total en el servidor
+    const itemsProcesados = [];
+    let totalCalculado = 0;
+
+    for (const [productoId, cantidad] of cantidadesPorProducto.entries()) {
       const productoBD = await Producto.findById(productoId);
 
       if (!productoBD) {
@@ -71,7 +98,6 @@ const crearPedido = async (req, res, next) => {
         });
       }
 
-      // Validar stock si el producto tiene control de inventario
       if (typeof productoBD.stock === 'number' && productoBD.stock < cantidad) {
         return res.status(400).json({
           success: false,
@@ -80,7 +106,6 @@ const crearPedido = async (req, res, next) => {
         });
       }
 
-      // Precio real del catálogo (servidor-side)
       const precioReal = Number(
         productoBD.precio !== undefined ? productoBD.precio : productoBD.price
       );
@@ -102,32 +127,47 @@ const crearPedido = async (req, res, next) => {
       });
     }
 
-    // 3. Crear y persistir el pedido en MongoDB Atlas
+    // 4. Descuento atómico de stock previo a guardar el pedido (evita race conditions)
+    for (const item of itemsProcesados) {
+      const actualizado = await Producto.findOneAndUpdate(
+        { _id: item.producto, stock: { $gte: item.cantidad } },
+        { $inc: { stock: -item.cantidad } },
+        { new: true }
+      );
+
+      if (!actualizado) {
+        await revertirStock(decrementados);
+        return res.status(400).json({
+          success: false,
+          status: 400,
+          message: `Stock insuficiente para "${item.nombre}".`,
+        });
+      }
+
+      decrementados.push({ producto: item.producto, cantidad: item.cantidad });
+
+      if (actualizado.stock <= 0) {
+        await Producto.updateOne(
+          { _id: item.producto, stock: { $lte: 0 } },
+          { $set: { inStock: false } }
+        );
+      }
+    }
+
+    // 5. Crear y persistir el pedido en MongoDB Atlas
     const nuevoPedido = new Order({
-      user: userId, // Asociación garantizada al usuario autenticado
+      user: userId,
       items: itemsProcesados,
-      total: totalCalculado, // Total real calculado en el servidor
+      total: totalCalculado,
       estado: 'pendiente',
       metodoPago: metodoPago || 'transferencia',
-      direccionEnvio: direccionEnvio || req.user.direccion || {},
+      direccionEnvio: direccionEnvio || {},
     });
 
     const pedidoGuardado = await nuevoPedido.save();
 
-    // Actualizar stock de los productos vendidos
-    for (const item of itemsProcesados) {
-      await Producto.findByIdAndUpdate(item.producto, {
-        $inc: { stock: -item.cantidad },
-      }).catch((err) => {
-        console.error(
-          `Error al descontar stock del producto ${item.producto}:`,
-          err.message
-        );
-      });
-    }
-
     // Poblar datos del usuario para la respuesta
-    await pedidoGuardado.populate('user', 'nombre email telefono');
+    await pedidoGuardado.populate('user', 'nombre email');
 
     return res.status(201).json({
       success: true,
@@ -135,6 +175,9 @@ const crearPedido = async (req, res, next) => {
       data: pedidoGuardado,
     });
   } catch (error) {
+    if (decrementados.length > 0) {
+      await revertirStock(decrementados);
+    }
     return next(error);
   }
 };
