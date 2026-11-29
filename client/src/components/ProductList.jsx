@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getProductoId } from '../api/productos';
 import useProducts from '../hooks/useProducts';
+import { useAuth } from '../context/AuthContext';
 import ProductCard from './ProductCard';
 
 /**
@@ -19,6 +20,7 @@ import ProductCard from './ProductCard';
  */
 const ProductList = ({ onSelectProduct }) => {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
 
   // Consumo centralizado del custom hook useProducts
   const { products, loading, error, refetch } = useProducts();
@@ -351,14 +353,16 @@ const ProductList = ({ onSelectProduct }) => {
             </div>
 
             <div className="toolbar-controls-right">
-              {/* Botón de acceso directo al Alta de Producto (/admin/crear-producto) */}
-              <button
-                type="button"
-                className="btn btn-primary btn-sm btn-toolbar-create"
-                onClick={() => navigate('/admin/crear-producto')}
-              >
-                + Nuevo Producto
-              </button>
+              {/* Botón de acceso directo al Alta de Producto (solo administradores) */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm btn-toolbar-create"
+                  onClick={() => navigate('/admin/crear-producto')}
+                >
+                  + Nuevo Producto
+                </button>
+              )}
 
               {/* Dropdown de ordenamiento */}
               <div className="sort-control-wrapper">

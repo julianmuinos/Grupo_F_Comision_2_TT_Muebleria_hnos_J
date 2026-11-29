@@ -30,6 +30,11 @@ const userSchema = new mongoose.Schema(
       minlength: [5, 'La contraseña debe tener al menos 5 caracteres.'],
       select: false,
     },
+    rol: {
+      type: String,
+      enum: ['cliente', 'admin'],
+      default: 'cliente',
+    },
   },
   {
     timestamps: true,
@@ -76,13 +81,14 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 
 /**
  * Devuelve la representación pública del usuario (sin campos sensibles).
- * @returns {{ id: string, nombre: string, email: string }}
+ * @returns {{ id: string, nombre: string, email: string, rol: string }}
  */
 userSchema.methods.toPublicJSON = function () {
   return {
     id: this._id.toString(),
     nombre: this.nombre,
     email: this.email,
+    rol: this.rol || 'cliente',
   };
 };
 

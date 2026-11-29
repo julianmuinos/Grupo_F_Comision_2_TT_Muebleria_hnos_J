@@ -21,7 +21,7 @@ const formatoMoneda = (valor) =>
  * - Sin sesión: bloquea el envío, muestra aviso y redirige a /login conservando el carrito.
  * - Con sesión: envía POST /api/orders con Bearer JWT, limpia el carrito y redirige a /mis-pedidos.
  */
-const CartModal = () => {
+const CartModal = ({ onOrderCreated }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -104,6 +104,7 @@ const CartModal = () => {
     setIsSubmitting(true);
     try {
       const createdOrder = await createOrder(items, {}, token);
+      onOrderCreated?.(createdOrder);
       clearCart();
       resetTransientState();
       closeCart();

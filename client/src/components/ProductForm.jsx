@@ -207,7 +207,7 @@ const ProductForm = ({ onProductCreated }) => {
 
         <div className="admin-card-wrapper">
           <div className="admin-header-block">
-            <span className="section-badge">Gestión de Catálogo · CRUD</span>
+            <span className="section-badge">Gestión de Catálogo</span>
             <h1 id="admin-create-heading" className="admin-main-title">
               Alta de Nuevo Mueble
             </h1>
@@ -355,7 +355,7 @@ const ProductForm = ({ onProductCreated }) => {
                   }`}
                 >
                   <label htmlFor="admin-imagenUrl" className="form-label">
-                    URL o Ruta de Imagen (<code>imagenUrl</code>) <span className="required-mark">*</span>
+                    URL o Ruta de Imagen <span className="required-mark">*</span>
                   </label>
                   <input
                     id="admin-imagenUrl"
@@ -466,7 +466,7 @@ const ProductForm = ({ onProductCreated }) => {
                           checked={redirectTarget === 'catalogo'}
                           onChange={() => setRedirectTarget('catalogo')}
                         />
-                        <span>Catálogo General (/productos)</span>
+                        <span>Catálogo General</span>
                       </label>
                     </div>
                   </div>

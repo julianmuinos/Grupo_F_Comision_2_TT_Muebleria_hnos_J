@@ -19,7 +19,7 @@ const Navbar = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin: isUserAdmin, logout } = useAuth();
   const { totalItems, openCart } = useCart();
 
   const handleNavigate = (path) => {
@@ -138,8 +138,8 @@ const Navbar = ({
             Contacto
           </button>
 
-          {/* Opciones visibles únicamente con sesión activa */}
-          {isAuthenticated && (
+          {/* Opciones visibles únicamente para administradores autenticados */}
+          {isUserAdmin && (
             <button
               type="button"
               className={`nav-button ${isAdmin ? 'active' : ''}`}

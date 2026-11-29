@@ -72,7 +72,7 @@
     <div class="diagram-container">
       <svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hermanos-jota-arch-title hermanos-jota-arch-desc">
         <title id="hermanos-jota-arch-title">Arquitectura del Sistema — Mueblería Hermanos Jota</title>
-        <desc id="hermanos-jota-arch-desc">Diagrama de arquitectura de tres capas que conecta la SPA React 19 en Vercel con la API Express protegida por JWT en Render y MongoDB Atlas mediante Mongoose 9.</desc>
+        <desc id="hermanos-jota-arch-desc">Diagrama de arquitectura de tres capas que conecta la SPA React 19 en Vercel con la API Express protegida por Helmet, Rate Limit, JWT y RBAC en Render hacia MongoDB Atlas.</desc>
 
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
@@ -157,7 +157,7 @@
         <rect x="48" y="74" width="56" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
         <text x="76" y="84" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">UI · SPA</text>
         <text x="48" y="108" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">React 19 + Router 7</text>
-        <text x="48" y="124" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/productos · /login · /perfil</text>
+        <text x="48" y="124" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/login · /perfil · /admin</text>
 
         <!-- N2: Contextos Globales (store) -->
         <rect x="36" y="184" width="216" height="76" rx="6" fill="#fff8f3"/>
@@ -165,7 +165,7 @@
         <rect x="48" y="194" width="48" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
         <text x="72" y="204" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">STATE</text>
         <text x="48" y="228" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Contextos Globales</text>
-        <text x="48" y="244" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">AuthContext · CartContext</text>
+        <text x="48" y="244" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Auth (isAdmin) · CartContext</text>
 
         <!-- N3: Cliente HTTP Axios (backend/service) -->
         <rect x="36" y="304" width="216" height="76" rx="6" fill="#fff8f3"/>
@@ -181,15 +181,15 @@
         <rect x="384" y="74" width="80" height="14" rx="2" fill="#fff8f3" stroke="#823b18" stroke-width="0.8"/>
         <text x="424" y="84" fill="#823b18" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">API GATEWAY</text>
         <text x="384" y="108" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Express 4 &amp; CORS</text>
-        <text x="384" y="124" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">CLIENT_URL · logger · :5000</text>
+        <text x="384" y="124" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">helmet · rate-limit · CORS</text>
 
         <!-- N5: Seguridad & Auth JWT (security — dashed accent) -->
         <rect x="372" y="184" width="216" height="76" rx="6" fill="#fff8f3"/>
         <rect x="372" y="184" width="216" height="76" rx="6" fill="rgba(130,59,24,0.05)" stroke="rgba(130,59,24,0.60)" stroke-width="1" stroke-dasharray="4,4"/>
         <rect x="384" y="194" width="76" height="14" rx="2" fill="#fff8f3" stroke="rgba(130,59,24,0.50)" stroke-width="0.8"/>
-        <text x="422" y="204" fill="#823b18" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">AUTH · JWT</text>
-        <text x="384" y="228" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Seguridad y Auth Core</text>
-        <text x="384" y="244" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/api/auth/* · bcryptjs · guard</text>
+        <text x="422" y="204" fill="#823b18" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">AUTH · RBAC</text>
+        <text x="384" y="228" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Seguridad, JWT y RBAC</text>
+        <text x="384" y="244" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">bcrypt · auth · requireAdmin</text>
 
         <!-- N6: Catálogo & Pedidos (backend) -->
         <rect x="372" y="304" width="216" height="76" rx="6" fill="#fff8f3"/>
@@ -197,7 +197,7 @@
         <rect x="384" y="314" width="76" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
         <text x="422" y="324" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">DOMAIN API</text>
         <text x="384" y="348" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Catálogo y Pedidos</text>
-        <text x="384" y="364" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/productos · /orders · stock</text>
+        <text x="384" y="364" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">CRUD admin · stock atómico</text>
 
         <!-- N7: MongoDB Atlas (FOCAL #2 — Siena Tostado) -->
         <rect x="708" y="116" width="216" height="84" rx="6" fill="#fff8f3"/>
@@ -214,7 +214,7 @@
         <rect x="720" y="266" width="84" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
         <text x="762" y="276" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">COLLECTIONS</text>
         <text x="720" y="300" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Modelos Relacionales</text>
-        <text x="720" y="318" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">users · orders (ref User)</text>
+        <text x="720" y="318" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">users (rol) · orders (ref)</text>
         <text x="720" y="334" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">productos · categorias</text>
 
         <!-- =====================================================

@@ -17,6 +17,13 @@ Repositorio oficial del equipo para el desarrollo de la plataforma e-commerce de
 
 ---
 
+## 🌐 Despliegue en Producción (Links en Vivo)
+
+* **Frontend (Vercel):** https://grupo-f-comision-2-tt-muebleria-hno.vercel.app/
+* **Backend API (`VITE_API_URL` en Render):** https://muebleria-hermanos-jota-backend-3rv7.onrender.com/api
+
+---
+
 ## 🌿 Identidad y Manual de Marca
 
 La propuesta estética se inspira en el diseño modernista de los años 60 (*Mid-Century Modern*), la ebanistería tradicional argentina y el compromiso con la sostenibilidad mediante maderas nativas certificadas FSC®.
@@ -37,16 +44,16 @@ La solución adopta una **arquitectura desacoplada en capas (Client-Server con B
 ┌────────────────────────────────────────────────────────┐
 │             CLIENTE (Frontend en Vercel)               │
 │   React 19 + Vite + React Router 7 + Context + Axios   │
-│      Despliegue: https://<tu-app>.vercel.app           │
+│  https://grupo-f-comision-2-tt-muebleria-hno.vercel.app│
 ├────────────────────────────────────────────────────────┤
 │  • Enrutamiento SPA con soporte vercel.json (rewrites) │
-│  • Contextos globales: AuthContext y CartContext       │
+│  • Contextos globales: AuthContext (isAdmin) y Cart    │
 │  • Pantallas Auth (/login, /registro) y /perfil        │
 │  • Checkout autenticado y vista /mis-pedidos           │
-│  • Rutas protegidas con <ProtectedRoute>               │
-│  • Navegación dinámica condicional en Navbar y Drawer  │
-│  • Panel CRUD completo (/admin/crear-producto, PUT/DEL)│
-│  • Interceptor Axios Bearer JWT + timeout 60s          │
+│  • Rutas protegidas (<ProtectedRoute> / requireAdmin)  │
+│  • UI condicional por sesión y rol admin               │
+│  • Panel CRUD protegido (/admin/crear-producto, PUT/DEL)│
+│  • Interceptores Axios Bearer JWT + 401 + timeout 60s  │
 └───────────────────────────┬────────────────────────────┘
                             │
                     Peticiones HTTP (REST API)
@@ -55,14 +62,15 @@ La solución adopta una **arquitectura desacoplada en capas (Client-Server con B
                             │
 ┌───────────────────────────▼────────────────────────────┐
 │             SERVIDOR (Backend API en Render)           │
-│      Node.js + Express 4 + JWT + bcryptjs + Dotenv     │
-│          Despliegue: https://<tu-api>.onrender.com     │
+│     Node.js + Express 4 + Helmet + RateLimit + JWT     │
+│ muebleria-hermanos-jota-backend-3rv7.onrender.com/api  │
 ├────────────────────────────────────────────────────────┤
 │  • Auth JWT: /api/auth/register, /login y /profile     │
+│  • RBAC Admin: requireAdmin en mutaciones de catálogo  │
 │  • Pedidos protegidos: /api/orders (/api/pedidos)      │
 │  • Catálogo CRUD: /api/productos (/products)           │
 │  • Categorías: /api/categorias (/categories)           │
-│  • Middlewares: authMiddleware, validaciones y errores │
+│  • Middlewares: auth, requireAdmin, validaciones       │
 └───────────────────────────┬────────────────────────────┘
                             │
                     Mongoose 9 ODM (Driver TLS/SSL)
@@ -79,30 +87,31 @@ La solución adopta una **arquitectura desacoplada en capas (Client-Server con B
 ```
 
 ### Características del Backend
-* **Autenticación y Seguridad con JWT + `bcryptjs`**: Registro, inicio de sesión y consulta de perfil autenticado en `/api/auth/register`, `/api/auth/login` y `GET /api/auth/profile` con contraseñas hasheadas en `models/User.js`, firma/verificación de tokens en `utils/jwt.js`, validaciones en `middlewares/authValidations.js` y guardia `middlewares/authMiddleware.js`. Ver especificación en [`backend/AUTH_API.md`](backend/AUTH_API.md).
-* **Gestión Segura de Pedidos (`Order`)**: Modelo `models/Order.js` vinculado obligatoriamente a `User` (`ref: 'User'`) con snapshot inmutable de ítems (`producto`, `nombre`, `precio`, `cantidad`, `imagen`, `subtotal`), cálculo de totales y validación/descuento automático de stock exclusivamente en el servidor (`controllers/orders.controller.js`), evitando manipulación de precios desde el cliente.
+* **Autenticación, RBAC y Seguridad con JWT + `bcryptjs`**: Registro, inicio de sesión y consulta de perfil autenticado en `/api/auth/register`, `/api/auth/login` y `GET /api/auth/profile` con contraseñas hasheadas y rol (`'cliente'` | `'admin'`) en `models/User.js`, firma/verificación de tokens en `utils/jwt.js`, validaciones en `middlewares/authValidations.js`, guardia `middlewares/authMiddleware.js` y control de rol `middlewares/requireAdmin.js` (`403 Forbidden` si no es administrador). Ver especificación en [`backend/AUTH_API.md`](backend/AUTH_API.md).
+* **Hardening HTTP y Rate Limiting (`helmet` + `express-rate-limit`)**: Cabeceras de seguridad HTTP con `helmet`, `app.set('trust proxy', 1)` para proxies (Render), límite JSON de `1mb`, y limitador de `50` intentos cada `15` minutos en `/api/auth/login` y `/api/auth/register`.
+* **Gestión Segura de Pedidos (`Order`)**: Modelo `models/Order.js` vinculado obligatoriamente a `User` (`ref: 'User'`) con snapshot inmutable de ítems (`producto`, `nombre`, `precio`, `cantidad`, `imagen`, `subtotal`), consolidación de ítems duplicados, cálculo de totales en servidor y descuento atómico de stock (`stock: { $gte: cantidad }`) con rollback automático y sincronización de `inStock` en `controllers/orders.controller.js`.
 * **Modelado Relacional Mongoose (`ref` y `populate`)**: Modelo `Categoria` (`models/Categoria.js`) relacionado con `Producto` (`models/Producto.js`) a través de `categoriaRef` (`ref: 'Categoria'`), y población de usuarios/productos en consultas de órdenes.
 * **Conexión a MongoDB Atlas con Mongoose**: Módulo desacoplado en `config/db.js` con manejo de excepciones `try/catch`, validación estricta de `MONGO_URI` y consola decorada con host y base de datos.
 * **Gestión de Entorno y Blueprint de Despliegue**: Variables críticas (`PORT`, `NODE_ENV`, `MONGO_URI`, `CLIENT_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`) gestionadas con `dotenv`, plantillas `.env.example` y archivo declarativo [`render.yaml`](render.yaml) para despliegue automatizado en Render.
-* **CORS con Lista Blanca Multi-Origen**: Configurado en `backend/index.js` para habilitar orígenes locales en desarrollo y validar orígenes autorizados en `CLIENT_URL` (soportando múltiples dominios separados por coma) en producción (`NODE_ENV=production`), permitiendo `Authorization` y `Content-Type`.
-* **Controladores Asíncronos con CRUD Completo y Validaciones**: Operaciones `obtenerProductos`, `obtenerProductoPorId`, `crearProducto`, `actualizarProducto` y `eliminarProducto` respaldadas por `middlewares/validaciones.js` (`validarCrearProducto`, `validarActualizarProducto`, `validarIdMongo`).
+* **CORS con Lista Blanca Multi-Origen**: Configurado en `backend/index.js` con normalización de barras finales en `CLIENT_URL`/`origin`, respuesta `403` ante orígenes no autorizados en producción (`NODE_ENV=production`) y soporte para `Authorization` y `Content-Type`.
+* **Controladores Asíncronos con CRUD Protegido y Validaciones**: Lecturas públicas (`obtenerProductos`, `obtenerProductoPorId`) y mutaciones restringidas a administradores (`authMiddleware` + `requireAdmin`) respaldadas por `middlewares/validaciones.js` (`validarCrearProducto`, `validarActualizarProducto`, `validarIdMongo`).
 * **Soporte de Endpoints Bilingües**: Montaje simultáneo en `/api/productos` (`/api/products`), `/api/categorias` (`/api/categories`) y `/api/orders` (`/api/pedidos`).
-* **Script de Sembrado Masivo (Seed)**: Script `seed.js` idempotente que inicializa las 4 categorías oficiales y las 11 piezas del catálogo en Atlas mediante `npm run seed`.
+* **Scripts de Sembrado (`seed` y `seed:admin`)**: `npm run seed` inicializa las 4 categorías y las 11 piezas del catálogo; `npm run seed:admin` (`seedAdmin.js`) crea o actualiza de forma idempotente la cuenta administradora leyendo `ADMIN_EMAIL` y `ADMIN_PASSWORD` desde `.env`.
 
 ### Características del Frontend
 * **Single Page Application (SPA)**: Desarrollada con React 19, React Router v7 y Vite, con configuración de reescritura en `client/vercel.json` para soportar navegación directa y recargas sin errores 404 en Vercel.
 * **Gestión Global de Identidad y Carrito (`Context API`)**:
-  * **`AuthContext` (`src/context/AuthContext.jsx`)**: Gestiona `user`, `token`, `isLoading`/`loading`, `isAuthenticated`, `login()`, `register()` y `logout()` con persistencia en `localStorage` (`hnosj_token` y `hnosj_user`) y rehidratación automática contra `GET /api/auth/profile` al recargar la app.
+  * **`AuthContext` (`src/context/AuthContext.jsx`)**: Gestiona `user`, `token`, `isLoading`/`loading`, `isAuthenticated`, `isAdmin` (`user?.rol === 'admin'`), `login()`, `register()` y `logout()` con persistencia en `localStorage` (`hnosj_token` y `hnosj_user`) y rehidratación automática contra `GET /api/auth/profile` al recargar la app.
   * **`CartContext` (`src/context/CartContext.jsx`)**: Centraliza `items`, `totalItems`, `totalPrice` y las operaciones del carrito con persistencia en `localStorage` (`hnosj_cart`), conectando catálogo, detalle, barra de navegación y modal sin *prop drilling*.
 * **Checkout Autenticado e Historial de Pedidos**:
-  * **`CartModal.jsx`**: Verifica sesión antes de finalizar la compra; si el visitante no inició sesión, conserva el carrito y lo redirige a `/login`. Si está autenticado, envía `POST /api/orders` con Bearer JWT, vacía el carrito y redirige a `/mis-pedidos` con confirmación de la orden creada.
+  * **`CartModal.jsx`**: Verifica sesión antes de finalizar la compra; si el visitante no inició sesión, conserva el carrito y lo redirige a `/login`. Si está autenticado, envía `POST /api/orders` con Bearer JWT, refresca el catálogo/stock, vacía el carrito y redirige a `/mis-pedidos`.
   * **`/mis-pedidos` (`MyOrdersView.jsx`)**: Vista protegida mediante `<ProtectedRoute>` que consume `GET /api/orders/my-orders` con soporte de `AbortController`, manejo de expiración de token (`401`), reintentos, estado vacío y detalle completo por pedido (código, fecha, estado, medio de pago, ítems y total).
 * **Pantallas de Autenticación y Perfil Protegido**:
   * **`/registro` (`RegisterView.jsx`)**: Formulario controlado (`nombre`, `email`, `password`, `confirmPassword`) con validaciones en cliente, estado de carga, visualización de errores de la API (`409 Conflict`) y redirección automática al iniciar sesión.
   * **`/login` (`LoginView.jsx`)**: Formulario controlado (`email`, `password`), toggle de visibilidad de contraseña, manejo de credenciales inválidas (`401`), avisos contextuales de redirección y retorno a la ruta protegida de origen.
   * **`/perfil` (`ProfileView.jsx`)**: Vista protegida con `<ProtectedRoute>` que exhibe los datos del cliente autenticado (nombre, email, fecha de registro/estado), enlace directo a `/mis-pedidos` y cierre de sesión.
-* **Navegación Dinámica Condicional (`Navbar.jsx` y `MobileSidebar.jsx`)**: Adapta la interfaz según `AuthContext` y `CartContext` (mostrando `Login`/`Registro` sin sesión, y saludo personalizado, `Mis Pedidos`, `Mi Perfil`, `+ Crear Producto` y `Salir` con sesión activa).
-* **Panel CRUD de Productos**: Formulario controlado de alta en `/admin/crear-producto` (`ProductForm.jsx`) y modales integrados de edición (`PUT`) y baja (`DELETE`) en `ProductDetail.jsx`.
+* **Navegación Dinámica Condicional (`Navbar.jsx` y `MobileSidebar.jsx`)**: Adapta la interfaz según sesión y rol (`Login`/`Registro` sin sesión; saludo `Hola, {nombre}` hacia `/perfil` y `Salir` con sesión; `+ Crear Producto` visible únicamente para `isAdmin`).
+* **Panel CRUD de Productos (Solo Admin)**: Alta en `/admin/crear-producto` (`ProductForm.jsx`, protegida con `<ProtectedRoute requireAdmin>`), botón `+ Nuevo Producto` en `ProductList.jsx` y modales de edición (`PUT`) y baja (`DELETE`) en `ProductDetail.jsx` visibles exclusivamente para `isAdmin`.
 * **Cliente HTTP con Interceptores JWT (`apiClient`)**: Instancia Axios en `src/services/api.js` con `baseURL` dinámica (`VITE_API_URL`), `timeout: 60000ms` (para tolerar *cold starts* en Render), interceptor de peticiones que adjunta automáticamente `Authorization: Bearer <token>` e interceptor de respuestas `401` que limpia sesiones inválidas y sincroniza `AuthContext`.
 * **Custom Hook `useProducts` y Skeleton Loader**: Lógica asíncrona encapsulada en `src/hooks/useProducts.js` y tarjetas *skeleton* con efecto shimmer en `ProductList.jsx`.
 
@@ -126,24 +135,26 @@ Grupo_F_Comision_2_TT_Sprint_3-4_Muebleria_hnos_J/
 │   │   ├── authValidations.js      # Validaciones de registro y login
 │   │   ├── errorHandler.js         # Manejador 404 y middleware centralizado de errores
 │   │   ├── logger.js               # Middleware global de auditoría con timestamp
+│   │   ├── requireAdmin.js         # Guardia RBAC para operaciones de administrador
 │   │   └── validaciones.js         # Validaciones de productos y formato ObjectId
 │   ├── models/
 │   │   ├── Categoria.js            # Esquema y modelo de Categorías
 │   │   ├── Order.js                # Esquema de Pedidos con snapshot de ítems y ref a User
 │   │   ├── Producto.js             # Esquema de Productos con _id nativo y categoriaRef
-│   │   └── User.js                 # Esquema de Usuario con hashing automático bcryptjs
+│   │   └── User.js                 # Esquema de Usuario con rol y hashing bcryptjs
 │   ├── routes/
 │   │   ├── auth.routes.js          # Rutas POST /register, POST /login y GET /profile
 │   │   ├── categorias.routes.js    # Rutas GET /api/categorias y /api/categories
 │   │   ├── orders.routes.js        # Rutas protegidas POST /, GET /my-orders y GET /:id
-│   │   └── productos.routes.js     # Rutas GET, POST, PUT y DELETE de productos
+│   │   └── productos.routes.js     # Rutas públicas GET y mutaciones Admin (POST, PUT, DELETE)
 │   ├── utils/
 │   │   └── jwt.js                  # Helpers signToken y verifyToken
 │   ├── AUTH_API.md                 # Documentación detallada de contratos de Auth
-│   ├── index.js                    # Servidor Express con CORS whitelist, dotenv y rutas
-│   ├── seed.js                     # Script de sembrado masivo e idempotente
+│   ├── index.js                    # Servidor Express con helmet, rate-limit, CORS y rutas
+│   ├── seed.js                     # Script de sembrado masivo e idempotente de catálogo
+│   ├── seedAdmin.js                # Script idempotente para crear/actualizar cuenta Admin
 │   ├── .env.example                # Plantilla de variables de entorno para backend
-│   ├── package.json                # Dependencias (express, cors, mongoose, bcryptjs, jsonwebtoken)
+│   ├── package.json                # Dependencias (express, helmet, rate-limit, cors, mongoose, bcryptjs, jwt)
 │   └── package-lock.json
 │
 ├── client/
@@ -191,6 +202,8 @@ Grupo_F_Comision_2_TT_Sprint_3-4_Muebleria_hnos_J/
 │   ├── eslint.config.js            # Reglas de linting y buenas prácticas de código
 │   └── package.json                # Dependencias de React 19, Axios, Router, Tailwind CSS
 │
+├── docs/
+│   └── arquitectura-hermanos-jota.html # Diagrama HTML/SVG autocontenido de arquitectura
 ├── .gitignore                      # Reglas de exclusión unificadas (node_modules, .env, builds)
 ├── .prettierignore                 # Exclusiones globales de formateo
 ├── .prettierrc                     # Reglas de formateo de código unificado
@@ -213,7 +226,7 @@ Grupo_F_Comision_2_TT_Sprint_3-4_Muebleria_hnos_J/
 | `/registro` | Público | `RegisterView` | Registro de nuevo cliente con validación de contraseñas y API. |
 | `/perfil` | **Protegido** | `ProfileView` | Datos del cliente autenticado, enlace a pedidos y cierre de sesión. |
 | `/mis-pedidos` | **Protegido** | `MyOrdersView` | Historial real de pedidos del cliente (`GET /api/orders/my-orders`). |
-| `/admin/crear-producto` | Panel CRUD | `ProductForm` | Alta de nuevos muebles en MongoDB Atlas. |
+| `/admin/crear-producto` | **Protegido (Admin)** | `ProductForm` | Alta de nuevos muebles en el catálogo (requiere rol `admin`). |
 
 ---
 
@@ -245,9 +258,9 @@ Grupo_F_Comision_2_TT_Sprint_3-4_Muebleria_hnos_J/
 | `GET` | `/api/categorias`<br>`/api/categories` | — | Obtiene las categorías oficiales ordenadas alfabéticamente. | `200 OK`<br>`500 Error interno` |
 | `GET` | `/api/productos`<br>`/api/products` | `?categoria=asientos`<br>`?destacados=true` | Obtiene el catálogo completo desde MongoDB Atlas (con soporte de filtros opcionales). | `200 OK`<br>`500 Error interno` |
 | `GET` | `/api/productos/:id`<br>`/api/products/:id` | `:id` (`ObjectId` hexadecimal de 24 caracteres) | Obtiene el detalle técnico y especificaciones de un mueble según su `_id` de MongoDB. | `200 OK`<br>`400 ID inválido`<br>`404 No encontrado`<br>`500 Error interno` |
-| `POST` | `/api/productos`<br>`/api/products` | Body JSON con campos del producto | Da de alta un nuevo producto en MongoDB con validación de campos obligatorios y normalización bilingüe. | `201 Created`<br>`400 Datos inválidos`<br>`500 Error interno` |
-| `PUT` | `/api/productos/:id`<br>`/api/products/:id` | `:id` (`ObjectId`), Body JSON | Modifica la información de un producto existente en la base de datos aplicando validaciones. | `200 OK`<br>`400 ID/Datos inválidos`<br>`404 No encontrado`<br>`500 Error interno` |
-| `DELETE` | `/api/productos/:id`<br>`/api/products/:id` | `:id` (`ObjectId` hexadecimal) | Elimina un producto de la colección en MongoDB Atlas por su identificador. | `200 OK`<br>`400 ID inválido`<br>`404 No encontrado`<br>`500 Error interno` |
+| `POST` | `/api/productos`<br>`/api/products` | Body JSON con campos del producto (Header `Bearer <admin_jwt>`) | Da de alta un nuevo producto en MongoDB con validación de campos obligatorios y normalización bilingüe. | `201 Created`<br>`400 Datos inválidos`<br>`401/403 No autorizado`<br>`500 Error interno` |
+| `PUT` | `/api/productos/:id`<br>`/api/products/:id` | `:id` (`ObjectId`), Body JSON (Header `Bearer <admin_jwt>`) | Modifica la información de un producto existente en la base de datos aplicando validaciones. | `200 OK`<br>`400 ID/Datos inválidos`<br>`401/403 No autorizado`<br>`404 No encontrado`<br>`500 Error interno` |
+| `DELETE` | `/api/productos/:id`<br>`/api/products/:id` | `:id` (`ObjectId` hexadecimal, Header `Bearer <admin_jwt>`) | Elimina un producto de la colección en MongoDB Atlas por su identificador. | `200 OK`<br>`400 ID inválido`<br>`401/403 No autorizado`<br>`404 No encontrado`<br>`500 Error interno` |
 
 ### Formato de Respuestas de la API
 
@@ -380,6 +393,12 @@ Para inicializar la base de datos en Atlas con las categorías y las 11 piezas o
 npm run seed
 ```
 
+**Crear o actualizar cuenta Administrador (opcional, para gestión de catálogo):**
+Definir temporalmente `ADMIN_NOMBRE`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `backend/.env` y ejecutar:
+```bash
+npm run seed:admin
+```
+
 **Iniciar el servidor:**
 ```bash
 # Modo producción
@@ -425,11 +444,13 @@ npm run dev
 ## ☁️ Despliegue en Producción (Render + Vercel)
 
 * **Backend en Render ([`render.yaml`](render.yaml))**:
+  * **URL del servicio:** https://muebleria-hermanos-jota-backend-3rv7.onrender.com (API base en `/api`)
   * `Root Directory`: `backend` · `Build Command`: `npm install` · `Start Command`: `npm start`.
-  * Variables requeridas: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d` y `CLIENT_URL` apuntando al dominio público de Vercel (sin barra final; soporta múltiples orígenes separados por coma).
+  * Variables requeridas: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d` y `CLIENT_URL=https://grupo-f-comision-2-tt-muebleria-hno.vercel.app` (sin barra final; soporta múltiples orígenes separados por coma).
 * **Frontend en Vercel ([`client/vercel.json`](client/vercel.json))**:
+  * **URL de la aplicación:** https://grupo-f-comision-2-tt-muebleria-hno.vercel.app/
   * `Root Directory`: `client` · `Framework Preset`: `Vite` · `Output Directory`: `dist`.
-  * Variable requerida: `VITE_API_URL=https://<tu-servicio>.onrender.com/api`.
+  * Variable requerida: `VITE_API_URL=https://muebleria-hermanos-jota-backend-3rv7.onrender.com/api`.
 
 ---
 
@@ -445,6 +466,7 @@ npm run dev
 8. **Pantallas de Identidad, Historial y UI Condicional**: Vistas `/login` (`LoginView.jsx`), `/registro` (`RegisterView.jsx`), `/perfil` (`ProfileView.jsx`), `/mis-pedidos` (`MyOrdersView.jsx`), flujo autenticado en `CartModal.jsx` y barra de navegación condicional en `Navbar.jsx` y `MobileSidebar.jsx`.
 9. **Resiliencia de Red y Experiencia de Carga**: `useProducts` con `AbortController`, *Skeleton Loader* con shimmer en catálogo y `timeout: 60000ms` en Axios para tolerar *cold starts* de Render.
 10. **Infraestructura Declarativa de Despliegue**: Incorporación de `client/vercel.json` (rewrites SPA) y `render.yaml` (blueprint de servicio web y variables de entorno).
+11. **Auditoría de Seguridad, RBAC Admin/Cliente e Integridad de Stock**: Protección de mutaciones de catálogo (`POST`/`PUT`/`DELETE /api/productos`) con `authMiddleware` + `requireAdmin`, script `seed:admin`, `helmet` + rate limiting en `/api/auth/login` y `/register`, descuento atómico de stock con rollback en pedidos, y restricción visual de controles CRUD según `isAdmin` en el cliente.
 
 ---
 
