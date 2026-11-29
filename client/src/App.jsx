@@ -160,15 +160,17 @@ function AppContent() {
             }
           />
 
-          {/* Alta de nuevo producto (Integrante 5 — Panel de Administración y Formularios CRUD) */}
+          {/* Alta de nuevo producto (protegido para usuarios autenticados) */}
           <Route
             path="/admin/crear-producto"
             element={
-              <ProductForm
-                onProductCreated={(created) =>
-                  handleProductMutated('create', created)
-                }
-              />
+              <ProtectedRoute>
+                <ProductForm
+                  onProductCreated={(created) =>
+                    handleProductMutated('create', created)
+                  }
+                />
+              </ProtectedRoute>
             }
           />
           {/* Rutas legadas redirigidas a las nuevas */}
