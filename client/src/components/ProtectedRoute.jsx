@@ -8,10 +8,11 @@ import { useAuth } from '../context/AuthContext';
  * Si el usuario no está autenticado, redirige a /login guardando la ubicación de origen.
  */
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, isLoading, loading } = useAuth();
   const location = useLocation();
+  const checkingSession = isLoading ?? loading;
 
-  if (loading) {
+  if (checkingSession) {
     return (
       <div className="state-container loading-container" role="status">
         <div className="spinner" />
