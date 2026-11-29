@@ -20,7 +20,7 @@ Repositorio oficial del equipo para el desarrollo de la plataforma e-commerce de
 ## 🌐 Despliegue en Producción (Links en Vivo)
 
 * **Frontend (Vercel):** https://grupo-f-comision-2-tt-muebleria-hno.vercel.app/
-* **Backend API (`VITE_API_URL` en Render):** https://muebleria-hermanos-jota-backend-3rv7.onrender.com/api
+* **Backend API (`VITE_API_URL` en Render):** https://muebleria-hermanos-jota-backend-3rv7.onrender.com/
 
 ---
 
