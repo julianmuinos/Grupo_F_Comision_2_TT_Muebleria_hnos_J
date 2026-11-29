@@ -92,7 +92,7 @@ La solución adopta una **arquitectura desacoplada en capas (Client-Server con B
 ### Características del Frontend
 * **Single Page Application (SPA)**: Desarrollada con React 19, React Router v7 y Vite, con configuración de reescritura en `client/vercel.json` para soportar navegación directa y recargas sin errores 404 en Vercel.
 * **Gestión Global de Identidad y Carrito (`Context API`)**:
-  * **`AuthContext` (`src/context/AuthContext.jsx`)**: Gestiona `user`, `token`, `loading`, `isAuthenticated`, `login()`, `register()` y `logout()` con persistencia en `localStorage` (`hnosj_token` y `hnosj_user`).
+  * **`AuthContext` (`src/context/AuthContext.jsx`)**: Gestiona `user`, `token`, `isLoading`/`loading`, `isAuthenticated`, `login()`, `register()` y `logout()` con persistencia en `localStorage` (`hnosj_token` y `hnosj_user`) y rehidratación automática contra `GET /api/auth/profile` al recargar la app.
   * **`CartContext` (`src/context/CartContext.jsx`)**: Centraliza `items`, `totalItems`, `totalPrice` y las operaciones del carrito con persistencia en `localStorage` (`hnosj_cart`), conectando catálogo, detalle, barra de navegación y modal sin *prop drilling*.
 * **Checkout Autenticado e Historial de Pedidos**:
   * **`CartModal.jsx`**: Verifica sesión antes de finalizar la compra; si el visitante no inició sesión, conserva el carrito y lo redirige a `/login`. Si está autenticado, envía `POST /api/orders` con Bearer JWT, vacía el carrito y redirige a `/mis-pedidos` con confirmación de la orden creada.
@@ -103,7 +103,7 @@ La solución adopta una **arquitectura desacoplada en capas (Client-Server con B
   * **`/perfil` (`ProfileView.jsx`)**: Vista protegida con `<ProtectedRoute>` que exhibe los datos del cliente autenticado (nombre, email, fecha de registro/estado), enlace directo a `/mis-pedidos` y cierre de sesión.
 * **Navegación Dinámica Condicional (`Navbar.jsx` y `MobileSidebar.jsx`)**: Adapta la interfaz según `AuthContext` y `CartContext` (mostrando `Login`/`Registro` sin sesión, y saludo personalizado, `Mis Pedidos`, `Mi Perfil`, `+ Crear Producto` y `Salir` con sesión activa).
 * **Panel CRUD de Productos**: Formulario controlado de alta en `/admin/crear-producto` (`ProductForm.jsx`) y modales integrados de edición (`PUT`) y baja (`DELETE`) en `ProductDetail.jsx`.
-* **Cliente HTTP con Interceptor JWT (`apiClient`)**: Instancia Axios en `src/services/api.js` con `baseURL` dinámica (`VITE_API_URL`), `timeout: 60000ms` (para tolerar *cold starts* en Render) e interceptor de peticiones que adjunta automáticamente `Authorization: Bearer <token>`.
+* **Cliente HTTP con Interceptores JWT (`apiClient`)**: Instancia Axios en `src/services/api.js` con `baseURL` dinámica (`VITE_API_URL`), `timeout: 60000ms` (para tolerar *cold starts* en Render), interceptor de peticiones que adjunta automáticamente `Authorization: Bearer <token>` e interceptor de respuestas `401` que limpia sesiones inválidas y sincroniza `AuthContext`.
 * **Custom Hook `useProducts` y Skeleton Loader**: Lógica asíncrona encapsulada en `src/hooks/useProducts.js` y tarjetas *skeleton* con efecto shimmer en `ProductList.jsx`.
 
 ---
@@ -174,12 +174,12 @@ Grupo_F_Comision_2_TT_Sprint_3-4_Muebleria_hnos_J/
 │   │   │   ├── RegisterView.jsx    # Pantalla /registro controlada con validación y errores
 │   │   │   └── ScrollToTop.jsx     # Reset automático de scroll al cambiar de ruta
 │   │   ├── context/
-│   │   │   ├── AuthContext.jsx     # Estado global de autenticación JWT y localStorage
+│   │   │   ├── AuthContext.jsx     # Estado global de autenticación JWT, rehidratación y localStorage
 │   │   │   └── CartContext.jsx     # Estado global del carrito (items, totalItems, totalPrice)
 │   │   ├── hooks/
 │   │   │   └── useProducts.js      # Custom hook reactivo (products, loading, error)
 │   │   ├── services/
-│   │   │   └── api.js              # Instancia Axios centralizada + interceptor Bearer JWT
+│   │   │   └── api.js              # Instancia Axios centralizada + interceptores Bearer JWT y 401
 │   │   ├── App.css                 # Estilos responsive, tokens de marca, Auth, Perfil y Pedidos
 │   │   ├── App.jsx                 # Enrutamiento SPA, Providers y layout global
 │   │   ├── index.css               # Reseteo base y configuración de Tailwind CSS
@@ -441,7 +441,7 @@ npm run dev
 4. **CRUD Completo de Catálogo (Backend y Frontend)**: Endpoints `POST`, `PUT` y `DELETE` con validaciones (`validaciones.js`), formulario `ProductForm.jsx` (`/admin/crear-producto`) y modales de edición/baja en `ProductDetail.jsx`.
 5. **Sistema de Autenticación JWT**: Modelo `User` con hashing `bcryptjs`, helpers `utils/jwt.js`, `authMiddleware.js` y endpoints `/api/auth/register`, `/api/auth/login` y `GET /api/auth/profile`.
 6. **Checkout Protegido y Cálculo Server-Side de Pedidos**: Endpoints `POST /api/orders`, `GET /api/orders/my-orders` y `GET /api/orders/:id` que consultan precios reales en MongoDB, validan/descuentan stock e impiden adulteración de montos desde el cliente.
-7. **Contextos Globales, Interceptor JWT y Guardia de Rutas**: `AuthContext.jsx`, `CartContext.jsx`, interceptor de solicitudes en `src/services/api.js` (`Authorization: Bearer <token>`) y componente `<ProtectedRoute>`.
+7. **Contextos Globales, Interceptores JWT y Guardia de Rutas**: `AuthContext.jsx` (con rehidratación contra `GET /api/auth/profile` e `isLoading`), `CartContext.jsx`, interceptores en `src/services/api.js` (`Authorization: Bearer <token>` y limpieza controlada ante `401`) y componente `<ProtectedRoute>`.
 8. **Pantallas de Identidad, Historial y UI Condicional**: Vistas `/login` (`LoginView.jsx`), `/registro` (`RegisterView.jsx`), `/perfil` (`ProfileView.jsx`), `/mis-pedidos` (`MyOrdersView.jsx`), flujo autenticado en `CartModal.jsx` y barra de navegación condicional en `Navbar.jsx` y `MobileSidebar.jsx`.
 9. **Resiliencia de Red y Experiencia de Carga**: `useProducts` con `AbortController`, *Skeleton Loader* con shimmer en catálogo y `timeout: 60000ms` en Axios para tolerar *cold starts* de Render.
 10. **Infraestructura Declarativa de Despliegue**: Incorporación de `client/vercel.json` (rewrites SPA) y `render.yaml` (blueprint de servicio web y variables de entorno).

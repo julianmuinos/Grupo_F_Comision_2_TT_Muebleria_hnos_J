@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura del Sistema — Mueblería Hermanos Jota</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:       #fff8f3; /* Alabastro */
+      --color-paper-2:     #fff2e2; /* Alabastro Suave */
+      --color-ink:         #221a0f; /* Carbón Artesanal */
+      --color-muted:       #54433c; /* Variant */
+      --color-soft:        #6b5951; /* Boundary / Sublabels (>=4.5:1 on paper) */
+      --color-rule:        #dac1b8; /* Outline Variant */
+      --color-accent:      #823b18; /* Siena Tostado */
+      --color-accent-tint: #fbece5; /* Siena Light */
+      --color-link:        #486730; /* Verde Salvia */
+      --font-sans:         'Inter', system-ui, sans-serif;
+      --font-serif:        'Playfair Display', Georgia, serif;
+      --font-mono:         'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1120px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Arquitectura · Mueblería Hermanos Jota · MERN Stack</p>
+    <h1>Arquitectura Cliente-Servidor, Auth JWT y Persistencia en Atlas</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hermanos-jota-arch-title hermanos-jota-arch-desc">
+        <title id="hermanos-jota-arch-title">Arquitectura del Sistema — Mueblería Hermanos Jota</title>
+        <desc id="hermanos-jota-arch-desc">Diagrama de arquitectura de tres capas que conecta la SPA React 19 en Vercel con la API Express protegida por JWT en Render y MongoDB Atlas mediante Mongoose 9.</desc>
+
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#54433c"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#823b18"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#486730"/>
+          </marker>
+        </defs>
+
+        <!-- Fondo Alabastro -->
+        <rect width="100%" height="100%" fill="#fff8f3"/>
+
+        <!-- =====================================================
+             CAPA 1: ZONAS (z-order: fondo -> zonas -> flechas -> nodos)
+             ===================================================== -->
+        <!-- Zona 1: Cliente SPA (Vercel) -->
+        <rect x="20" y="28" width="248" height="376" rx="8" fill="rgba(34,26,15,0.02)" stroke="rgba(34,26,15,0.14)" stroke-width="0.8"/>
+        <rect x="36" y="32" width="136" height="12" rx="2" fill="#fff8f3"/>
+        <text x="104" y="41" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CLIENTE · VERCEL SPA</text>
+
+        <!-- Zona 2: Servidor API (Render) -->
+        <rect x="356" y="28" width="248" height="376" rx="8" fill="rgba(34,26,15,0.02)" stroke="rgba(34,26,15,0.14)" stroke-width="0.8"/>
+        <rect x="372" y="32" width="140" height="12" rx="2" fill="#fff8f3"/>
+        <text x="442" y="41" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SERVIDOR · RENDER API</text>
+
+        <!-- Zona 3: Base de Datos (MongoDB Atlas) -->
+        <rect x="692" y="28" width="248" height="376" rx="8" fill="rgba(34,26,15,0.02)" stroke="rgba(34,26,15,0.14)" stroke-width="0.8"/>
+        <rect x="708" y="32" width="144" height="12" rx="2" fill="#fff8f3"/>
+        <text x="780" y="41" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DATOS · MONGODB ATLAS</text>
+
+        <!-- =====================================================
+             CAPA 2: CONECTORES ORTOGONALES Y ETIQUETAS CON MÁSCARA
+             ===================================================== -->
+        <!-- 1. React UI -> Contextos Globales -->
+        <line x1="144" y1="140" x2="144" y2="182" stroke="#54433c" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="152" y="152" width="84" height="16" rx="2" fill="#fff8f3"/>
+        <text x="194" y="163" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HOOKS · STATE</text>
+
+        <!-- 2. Contextos Globales -> Cliente HTTP Axios -->
+        <line x1="144" y1="260" x2="144" y2="302" stroke="#54433c" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="152" y="272" width="88" height="16" rx="2" fill="#fff8f3"/>
+        <text x="196" y="283" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JWT · 401 SYNC</text>
+
+        <!-- 3. Cliente HTTP Axios -> Express API (HTTPS + Bearer JWT, Verde Salvia) -->
+        <path d="M 252,342 H 276 Q 284,342 284,334 V 110 Q 284,102 292,102 H 370" fill="none" stroke="#486730" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="292" y="212" width="60" height="16" rx="2" fill="#fff8f3"/>
+        <text x="322" y="223" fill="#486730" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS · JWT</text>
+
+        <!-- 4. Express API -> Seguridad & Auth JWT (Siena Tostado) -->
+        <line x1="480" y1="140" x2="480" y2="182" stroke="#823b18" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="488" y="152" width="80" height="16" rx="2" fill="#fff8f3"/>
+        <text x="528" y="163" fill="#823b18" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BEARER CHECK</text>
+
+        <!-- 5. Seguridad & Auth JWT -> Catálogo & Pedidos (Siena Tostado) -->
+        <line x1="480" y1="260" x2="480" y2="302" stroke="#823b18" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="488" y="272" width="56" height="16" rx="2" fill="#fff8f3"/>
+        <text x="516" y="283" fill="#823b18" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REQ.USER</text>
+
+        <!-- 6. Seguridad & Auth JWT -> MongoDB Atlas (puerto superior y=144) -->
+        <path d="M 588,222 H 608 Q 616,222 616,214 V 152 Q 616,144 624,144 H 706" fill="none" stroke="#54433c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 7. Catálogo & Pedidos -> MongoDB Atlas (puerto inferior y=172, offset 16px) -->
+        <path d="M 588,342 H 624 Q 632,342 632,334 V 180 Q 632,172 640,172 H 706" fill="none" stroke="#486730" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="640" y="248" width="52" height="16" rx="2" fill="#fff8f3"/>
+        <text x="666" y="259" fill="#486730" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MONGOOSE</text>
+
+        <!-- 8. MongoDB Atlas -> Colecciones NoSQL (dashed) -->
+        <line x1="816" y1="200" x2="816" y2="254" stroke="#54433c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="824" y="220" width="88" height="16" rx="2" fill="#fff8f3"/>
+        <text x="868" y="231" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REF · POPULATE</text>
+
+        <!-- =====================================================
+             CAPA 3: NODOS (máscara opaca paper + caja rx=6)
+             ===================================================== -->
+        <!-- N1: React 19 + Router (input) -->
+        <rect x="36" y="64" width="216" height="76" rx="6" fill="#fff8f3"/>
+        <rect x="36" y="64" width="216" height="76" rx="6" fill="rgba(84,67,60,0.08)" stroke="#6b5951" stroke-width="1"/>
+        <rect x="48" y="74" width="56" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
+        <text x="76" y="84" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">UI · SPA</text>
+        <text x="48" y="108" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">React 19 + Router 7</text>
+        <text x="48" y="124" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/productos · /login · /perfil</text>
+
+        <!-- N2: Contextos Globales (store) -->
+        <rect x="36" y="184" width="216" height="76" rx="6" fill="#fff8f3"/>
+        <rect x="36" y="184" width="216" height="76" rx="6" fill="rgba(34,26,15,0.04)" stroke="#54433c" stroke-width="1"/>
+        <rect x="48" y="194" width="48" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
+        <text x="72" y="204" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">STATE</text>
+        <text x="48" y="228" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Contextos Globales</text>
+        <text x="48" y="244" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">AuthContext · CartContext</text>
+
+        <!-- N3: Cliente HTTP Axios (backend/service) -->
+        <rect x="36" y="304" width="216" height="76" rx="6" fill="#fff8f3"/>
+        <rect x="36" y="304" width="216" height="76" rx="6" fill="#ffffff" stroke="#221a0f" stroke-width="1"/>
+        <rect x="48" y="314" width="76" height="14" rx="2" fill="#eff5ec" stroke="rgba(72,103,48,0.35)" stroke-width="0.8"/>
+        <text x="86" y="324" fill="#486730" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">HTTP CLIENT</text>
+        <text x="48" y="348" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Cliente Axios (apiClient)</text>
+        <text x="48" y="364" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Bearer · 401 · VITE_API_URL</text>
+
+        <!-- N4: Express API & CORS (FOCAL #1 — Siena Tostado) -->
+        <rect x="372" y="64" width="216" height="76" rx="6" fill="#fff8f3"/>
+        <rect x="372" y="64" width="216" height="76" rx="6" fill="#fbece5" stroke="#823b18" stroke-width="1.2"/>
+        <rect x="384" y="74" width="80" height="14" rx="2" fill="#fff8f3" stroke="#823b18" stroke-width="0.8"/>
+        <text x="424" y="84" fill="#823b18" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">API GATEWAY</text>
+        <text x="384" y="108" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Express 4 &amp; CORS</text>
+        <text x="384" y="124" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">CLIENT_URL · logger · :5000</text>
+
+        <!-- N5: Seguridad & Auth JWT (security — dashed accent) -->
+        <rect x="372" y="184" width="216" height="76" rx="6" fill="#fff8f3"/>
+        <rect x="372" y="184" width="216" height="76" rx="6" fill="rgba(130,59,24,0.05)" stroke="rgba(130,59,24,0.60)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="384" y="194" width="76" height="14" rx="2" fill="#fff8f3" stroke="rgba(130,59,24,0.50)" stroke-width="0.8"/>
+        <text x="422" y="204" fill="#823b18" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">AUTH · JWT</text>
+        <text x="384" y="228" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Seguridad y Auth Core</text>
+        <text x="384" y="244" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/api/auth/* · bcryptjs · guard</text>
+
+        <!-- N6: Catálogo & Pedidos (backend) -->
+        <rect x="372" y="304" width="216" height="76" rx="6" fill="#fff8f3"/>
+        <rect x="372" y="304" width="216" height="76" rx="6" fill="#ffffff" stroke="#221a0f" stroke-width="1"/>
+        <rect x="384" y="314" width="76" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
+        <text x="422" y="324" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">DOMAIN API</text>
+        <text x="384" y="348" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Catálogo y Pedidos</text>
+        <text x="384" y="364" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">/productos · /orders · stock</text>
+
+        <!-- N7: MongoDB Atlas (FOCAL #2 — Siena Tostado) -->
+        <rect x="708" y="116" width="216" height="84" rx="6" fill="#fff8f3"/>
+        <rect x="708" y="116" width="216" height="84" rx="6" fill="#fbece5" stroke="#823b18" stroke-width="1.2"/>
+        <rect x="720" y="126" width="68" height="14" rx="2" fill="#fff8f3" stroke="#823b18" stroke-width="0.8"/>
+        <text x="754" y="136" fill="#823b18" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">CLOUD DB</text>
+        <text x="720" y="160" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">MongoDB Atlas (M0)</text>
+        <text x="720" y="176" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">Mongoose 9 · TLS/SSL</text>
+        <text x="720" y="190" fill="#6b5951" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">muebleria_hermanos_jota</text>
+
+        <!-- N8: Colecciones NoSQL (store) -->
+        <rect x="708" y="256" width="216" height="96" rx="6" fill="#fff8f3"/>
+        <rect x="708" y="256" width="216" height="96" rx="6" fill="rgba(34,26,15,0.04)" stroke="#54433c" stroke-width="1"/>
+        <rect x="720" y="266" width="84" height="14" rx="2" fill="#fff8f3" stroke="#dac1b8" stroke-width="0.8"/>
+        <text x="762" y="276" fill="#6b5951" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">COLLECTIONS</text>
+        <text x="720" y="300" fill="#221a0f" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif">Modelos Relacionales</text>
+        <text x="720" y="318" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">users · orders (ref User)</text>
+        <text x="720" y="334" fill="#54433c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace">productos · categorias</text>
+
+        <!-- =====================================================
+             LEYENDA HORIZONTAL INFERIOR (fuera del área de nodos)
+             ===================================================== -->
+        <line x1="20" y1="432" x2="940" y2="432" stroke="#dac1b8" stroke-width="1"/>
+
+        <!-- Item 1: Foco (Siena Tostado) -->
+        <rect x="20" y="452" width="14" height="10" rx="2" fill="#fbece5" stroke="#823b18" stroke-width="1.2"/>
+        <text x="42" y="460" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">NÚCLEO · SIENA</text>
+
+        <!-- Item 2: Seguridad JWT -->
+        <rect x="160" y="452" width="14" height="10" rx="2" fill="rgba(130,59,24,0.05)" stroke="rgba(130,59,24,0.60)" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="182" y="460" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SEGURIDAD JWT</text>
+
+        <!-- Item 3: Servicio / API -->
+        <rect x="296" y="452" width="14" height="10" rx="2" fill="#ffffff" stroke="#221a0f" stroke-width="1"/>
+        <text x="318" y="460" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">SERVICIO / CLIENTE</text>
+
+        <!-- Item 4: Estado / Datos -->
+        <rect x="460" y="452" width="14" height="10" rx="2" fill="rgba(34,26,15,0.04)" stroke="#54433c" stroke-width="1"/>
+        <text x="482" y="460" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">ESTADO / COLECCIONES</text>
+
+        <!-- Item 5: Flujo HTTP / Datos (Verde Salvia) -->
+        <line x1="636" y1="457" x2="656" y2="457" stroke="#486730" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="664" y="460" fill="#486730" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">API · MONGOOSE</text>
+
+        <!-- Item 6: Flujo interno / Ref -->
+        <line x1="784" y1="457" x2="804" y2="457" stroke="#54433c" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="812" y="460" fill="#54433c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.06em">FLUJO INTERNO</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
