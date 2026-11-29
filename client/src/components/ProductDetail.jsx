@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   getProductoById,
@@ -7,6 +7,7 @@ import {
   getProductoId,
 } from '../api/productos';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * Componente ProductDetail
@@ -26,8 +27,18 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCart();
+  const { isAdmin } = useAuth();
   const [quantity, setQuantity] = useState(1);
   const [showToast, setShowToast] = useState(false);
+  const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Estado de la petición GET /api/productos/:id
   const [product, setProduct] = useState(null);
@@ -273,7 +284,10 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
     if (!hayStock) return;
     addItem(product, quantity);
     setShowToast(true);
-    setTimeout(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
       setShowToast(false);
     }, 2800);
   };
@@ -489,33 +503,35 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
             )}
 
             {/* =========================================================
-                PANEL DE GESTIÓN CRUD (EDITAR / ELIMINAR PRODUCTO)
+                PANEL DE GESTIÓN CRUD (EDITAR / ELIMINAR PRODUCTO — SOLO ADMIN)
                 ========================================================= */}
-            <div className="detail-admin-actions-bar">
-              <div className="admin-bar-info">
-                <span className="admin-bar-badge">Gestión de Catálogo</span>
-                <span className="admin-bar-id">ID: {getProductoId(product)}</span>
+            {isAdmin && (
+              <div className="detail-admin-actions-bar">
+                <div className="admin-bar-info">
+                  <span className="admin-bar-badge">Gestión de Catálogo</span>
+                  <span className="admin-bar-id">ID: {getProductoId(product)}</span>
+                </div>
+                <div className="admin-bar-buttons">
+                  <button
+                    type="button"
+                    className="btn-admin-edit"
+                    onClick={handleOpenEditModal}
+                  >
+                    ✎ Editar Producto
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-admin-delete"
+                    onClick={() => {
+                      setMutationError(null);
+                      setIsDeleteModalOpen(true);
+                    }}
+                  >
+                    🗑 Eliminar Producto
+                  </button>
+                </div>
               </div>
-              <div className="admin-bar-buttons">
-                <button
-                  type="button"
-                  className="btn-admin-edit"
-                  onClick={handleOpenEditModal}
-                >
-                  ✎ Editar Producto
-                </button>
-                <button
-                  type="button"
-                  className="btn-admin-delete"
-                  onClick={() => {
-                    setMutationError(null);
-                    setIsDeleteModalOpen(true);
-                  }}
-                >
-                  🗑 Eliminar Producto
-                </button>
-              </div>
-            </div>
+            )}
 
             {/* Tarjeta de Confianza y Garantía */}
             <div className="detail-trust-card">
@@ -544,9 +560,9 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
       </div>
 
       {/* =========================================================
-          MODAL DE EDICIÓN DE PRODUCTO (PUT /api/productos/:id)
+          MODAL DE EDICIÓN DE PRODUCTO (SOLO ADMIN)
           ========================================================= */}
-      {isEditModalOpen && (
+      {isAdmin && isEditModalOpen && (
         <div
           className="admin-modal-backdrop"
           onClick={() => !isMutating && setIsEditModalOpen(false)}
@@ -557,7 +573,7 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
           <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal-header">
               <div>
-                <span className="section-badge">PUT /api/productos/:id</span>
+                <span className="section-badge">Gestión de Catálogo</span>
                 <h2 id="modal-edit-title" className="admin-modal-title">
                   Editar Mueble
                 </h2>
@@ -651,7 +667,7 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
 
                 <div className="form-group">
                   <label htmlFor="edit-imagenUrl" className="form-label">
-                    URL de Imagen (<code>imagenUrl</code>) <span className="required-mark">*</span>
+                    URL de Imagen <span className="required-mark">*</span>
                   </label>
                   <input
                     id="edit-imagenUrl"
@@ -766,9 +782,9 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
       )}
 
       {/* =========================================================
-          MODAL DE CONFIRMACIÓN DE BORRADO (DELETE /api/productos/:id)
+          MODAL DE CONFIRMACIÓN DE BORRADO (SOLO ADMIN)
           ========================================================= */}
-      {isDeleteModalOpen && (
+      {isAdmin && isDeleteModalOpen && (
         <div
           className="admin-modal-backdrop"
           onClick={() => !isMutating && setIsDeleteModalOpen(false)}
@@ -785,8 +801,7 @@ const ProductDetail = ({ onBack: propOnBack, onProductMutated }) => {
               ¿Eliminar &ldquo;{nombre}&rdquo;?
             </h2>
             <p className="delete-modal-desc">
-              Esta acción ejecutará <code>DELETE /api/productos/{getProductoId(product)}</code> y
-              removerá permanentemente la pieza de la base de datos en MongoDB Atlas.
+              Esta acción eliminará permanentemente esta pieza del catálogo y no se puede deshacer.
             </p>
 
             {mutationError && (

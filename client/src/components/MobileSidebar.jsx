@@ -17,7 +17,7 @@ const MobileSidebar = ({
   currentView,
   onNavigate,
 }) => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { totalItems, openCart } = useCart();
 
   // Cerrar al presionar la tecla Escape y bloquear scroll del fondo cuando está abierto
@@ -345,29 +345,31 @@ const MobileSidebar = ({
                 <span className="mobile-nav-text">MIS PEDIDOS</span>
               </button>
 
-              <button
-                type="button"
-                className={`mobile-nav-item ${isAdminActive ? 'active' : ''}`}
-                onClick={() => handleLinkClick('admin')}
-              >
-                <svg
-                  className="mobile-nav-icon"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`mobile-nav-item ${isAdminActive ? 'active' : ''}`}
+                  onClick={() => handleLinkClick('admin')}
                 >
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="16" />
-                  <line x1="8" y1="12" x2="16" y2="12" />
-                </svg>
-                <span className="mobile-nav-text">CREAR PRODUCTO</span>
-              </button>
+                  <svg
+                    className="mobile-nav-icon"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="16" />
+                    <line x1="8" y1="12" x2="16" y2="12" />
+                  </svg>
+                  <span className="mobile-nav-text">CREAR PRODUCTO</span>
+                </button>
+              )}
 
               <button
                 type="button"
