@@ -9,7 +9,6 @@ import { useCart } from '../context/CartContext';
  * - Lee las propiedades reales del producto (name, price, materials, image, category, etc.)
  * - Soporta vista en cuadrícula (grid) y vista en lista (list)
  * - Badges oficiales dinámicos (NUEVO, SUSTENTABLE, AGOTADO)
- * - Botón de favorito interactivo (corazón ♡ / ♥)
  * - Muestras de color / swatches y stock real disponible
  * - Precio formateado en moneda argentina ($ ARS)
  * - Conectado directamente a CartContext (addItem)
@@ -17,7 +16,6 @@ import { useCart } from '../context/CartContext';
 const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
   const navigate = useNavigate();
   const { addItem } = useCart();
-  const [isFavorite, setIsFavorite] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const addedTimerRef = useRef(null);
 
@@ -67,11 +65,6 @@ const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
   const badgeText = !hayStock
     ? 'AGOTADO'
     : product.badge?.text || product.badge || (product.destacado ? 'NUEVO' : null);
-
-  const handleFavoriteClick = (e) => {
-    e.stopPropagation();
-    setIsFavorite((prev) => !prev);
-  };
 
   const handleAddClick = (e) => {
     e.stopPropagation();
@@ -169,15 +162,6 @@ const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
             <div className="product-list-actions">
               <button
                 type="button"
-                className="favorite-heart-btn"
-                onClick={handleFavoriteClick}
-                title={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-                aria-label="Favorito"
-              >
-                {isFavorite ? '♥' : '♡'}
-              </button>
-              <button
-                type="button"
                 className="btn btn-secondary-light btn-sm"
                 onClick={handleSelect}
               >
@@ -233,17 +217,6 @@ const ProductCard = ({ product, onSelectProduct, viewMode = 'grid' }) => {
             {badgeText}
           </span>
         )}
-
-        {/* Botón de Favorito superior derecho */}
-        <button
-          type="button"
-          className={`card-favorite-btn ${isFavorite ? 'is-fav' : ''}`}
-          onClick={handleFavoriteClick}
-          title={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-          aria-label="Agregar a favoritos"
-        >
-          {isFavorite ? '♥' : '♡'}
-        </button>
       </div>
 
       {/* Información del Producto */}
