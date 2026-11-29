@@ -5,13 +5,16 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
 } from 'react';
-import { apiClient } from '../services/api';
+import {
+  apiClient,
+  TOKEN_STORAGE_KEY,
+  USER_STORAGE_KEY,
+  AUTH_UNAUTHORIZED_EVENT,
+} from '../services/api';
 
 const AuthContext = createContext(null);
-
-const TOKEN_STORAGE_KEY = 'hnosj_token';
-const USER_STORAGE_KEY = 'hnosj_user';
 
 /**
  * Extrae el payload { token, user } soportando tanto la respuesta plana de main
@@ -19,14 +22,35 @@ const USER_STORAGE_KEY = 'hnosj_user';
  */
 const extractAuthPayload = (responseData) => {
   if (!responseData) return { token: null, user: null };
-  const container = responseData.data && (responseData.data.token || responseData.data.user)
-    ? responseData.data
-    : responseData;
+  const container =
+    responseData.data && (responseData.data.token || responseData.data.user)
+      ? responseData.data
+      : responseData;
 
   return {
     token: container.token || null,
     user: container.user || null,
   };
+};
+
+/**
+ * Extrae el objeto de usuario desde GET /api/auth/profile soportando
+ * { success, data: req.user }, { user } o el objeto directo.
+ */
+const extractProfileUser = (responseData) => {
+  if (!responseData || typeof responseData !== 'object') return null;
+  const candidate = responseData.data ?? responseData.user ?? responseData;
+  if (
+    candidate &&
+    typeof candidate === 'object' &&
+    (candidate.id || candidate._id || candidate.email)
+  ) {
+    return {
+      ...candidate,
+      id: candidate.id || candidate._id,
+    };
+  }
+  return null;
 };
 
 /**
@@ -68,8 +92,26 @@ export const AuthProvider = ({ children }) => {
     }
   });
 
+  const initialTokenRef = useRef(token);
+  const [isRehydrating, setIsRehydrating] = useState(() => Boolean(token));
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState(null);
+
+  /**
+   * Cierre de sesión: limpia estado y almacenamiento local
+   */
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+    setAuthError(null);
+    try {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+    } catch {
+      // Ignorar errores de acceso a storage
+    }
+    delete apiClient.defaults.headers.common.Authorization;
+  }, []);
 
   // Sincronizar el header Authorization: Bearer <token> en apiClient y localStorage
   useEffect(() => {
@@ -98,6 +140,65 @@ export const AuthProvider = ({ children }) => {
       console.error('Error al sincronizar usuario en localStorage:', e);
     }
   }, [user]);
+
+  // Validar y rehidratar la sesión contra GET /api/auth/profile al iniciar la app
+  useEffect(() => {
+    const initialToken = initialTokenRef.current;
+    if (!initialToken) return undefined;
+
+    const controller = new AbortController();
+    let active = true;
+
+    apiClient
+      .get('/auth/profile', {
+        signal: controller.signal,
+        headers: { Authorization: `Bearer ${initialToken}` },
+      })
+      .then((response) => {
+        if (!active) return;
+        const profileUser = extractProfileUser(response.data);
+        if (profileUser) {
+          setUser(profileUser);
+        }
+      })
+      .catch((err) => {
+        if (
+          !active ||
+          err?.name === 'CanceledError' ||
+          err?.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          logout();
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsRehydrating(false);
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [logout]);
+
+  // Escuchar eventos 401 del interceptor de apiClient para mantener sincronizado el estado global
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const handleUnauthorized = () => {
+      logout();
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    };
+  }, [logout]);
 
   /**
    * Registro de usuario: POST /api/auth/register
@@ -183,29 +284,15 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  /**
-   * Cierre de sesión: limpia estado y almacenamiento local
-   */
-  const logout = useCallback(() => {
-    setToken(null);
-    setUser(null);
-    setAuthError(null);
-    try {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      localStorage.removeItem(USER_STORAGE_KEY);
-    } catch {
-      // Ignorar errores de acceso a storage
-    }
-    delete apiClient.defaults.headers.common.Authorization;
-  }, []);
-
   const isAuthenticated = Boolean(token && user);
+  const isLoading = isRehydrating || loading;
 
   const value = useMemo(
     () => ({
       user,
       token,
-      loading,
+      loading: isLoading,
+      isLoading,
       authError,
       isAuthenticated,
       login,
@@ -213,7 +300,7 @@ export const AuthProvider = ({ children }) => {
       logout,
       setUser,
     }),
-    [user, token, loading, authError, isAuthenticated, login, register, logout]
+    [user, token, isLoading, authError, isAuthenticated, login, register, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
